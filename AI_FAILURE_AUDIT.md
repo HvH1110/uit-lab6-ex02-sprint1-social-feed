@@ -27,4 +27,15 @@
 - **Verified Fix:** `useSocialFeed` validates incoming delta payloads with `PostSchema.safeParse`, prepends with `_id` deduplication, and tears down all listeners + WebSocket on unmount.
 
 ## Part B — Implementation & Verification Failures
-*(Populated during P2–P5)*
+
+### 0.2-B1 — Missing `@types/node` in initial `devDependencies`
+- **Prompt / Context:** Running `npm run typecheck` on `feed-hygiene.test.ts` (`node:fs` / `node:path`).
+- **Faulty Output:** `error TS2688: Cannot find type definition file for 'node'`.
+- **Root Cause:** Unlike Repo 1 (where `@types/node` arrived transitively), Repo 2 did not declare `@types/node` in `devDependencies`.
+- **Verified Fix:** Added `@types/node@^22.15.0` to `devDependencies`; `tsc --noEmit` passed with 0 errors.
+
+### 0.2-B2 — Console 404 from missing inline favicon & Windows `shell: true` preview leak
+- **Prompt / Context:** Running real headless Chrome Playwright accessibility audit (`scripts/playwright-a11y-check.mjs`).
+- **Faulty Output:** First run reported `Console errors: 1` (browser `/favicon.ico` 404) and `spawn('npx.cmd', ..., { shell: true })` triggered Node `DEP0190` while leaving the child `vite preview` server open.
+- **Root Cause:** `index.html` lacked `<link rel="icon" href="data:," />`, and spawning `npx.cmd` via shell leaked child handles on Windows `SIGTERM`.
+- **Verified Fix:** Added inline empty icon `<link rel="icon" href="data:," />` in `index.html` and switched `playwright-a11y-check.mjs` to Vite's native JS `preview()` API with `server.httpServer.closeAllConnections()` + `close()`. Re-run verified `Console errors: 0`, `Buttons checked: 11, Unlabeled: 0`, and `aria-pressed: false -> true`.
