@@ -1,0 +1,24 @@
+name: CI Quality Gates
+
+on: [push, pull_request]
+
+jobs:
+  quality-gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - name: TypeScript Strict Check
+        run: npm run typecheck
+      - name: ESLint Check
+        run: npm run lint
+      - name: Vitest Suite
+        run: npm test
+      - name: Deprecation Audit
+        run: npm run audit:deprecations
+      - name: Production Build
+        run: npm run build
